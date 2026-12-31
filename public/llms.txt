@@ -1,0 +1,26 @@
+# AUREVIA HEALTH v7.0 — AI + Robotics Connected-Care Super-Platform
+
+> Built by Akul Dravin Digitify Solutions. Care Beyond Boundaries.
+> India-first compliance architecture · Global-ready multi-tenant SaaS · Human-in-the-loop clinical safety.
+
+## What AUREVIA HEALTH Provides
+AUREVIA HEALTH unifies the complete healthcare, pharmacy, hospital, diagnostics, doorstep homecare, quick-commerce logistics, franchise co-branding, and medical robotics ecosystem inside one light 3D glass operating system:
+
+- **AUREVIA Nexus Robotics OS** (`/robotics`): Digital-twin & MQTT/ROS2-ready control tower for AS/RS pharmacy dispensing arms, 2–8°C cold-chain vault bots, hospital AMR transport bots, UV-C room sterilizers, clinic triage kiosks, and dark-store tote pickers — protected by Global E-STOP and Verified R.Ph Dual-Key Unlock.
+- **Unified Global HMS Suite** (`/hms-suite`): ABDM (M1–M3) readiness tracker, NHCX 2.0 async cashless claims desk, Ambient Voice Draft & Handwriting Capture clinician workbench, RIS/PACS radiology worklist (HL7/ASTM/DICOM), OT & Blood Bank tracking (Schedule F Part XIIB / e-RaktKosh), AYUSH/Ayurvedic care workflows (NCISM / NAMASTE), and an honest benchmark matrix across 34 Indian & global HMS platforms.
+- **Smart Clinic OS & Token TV** (`/clinic`): 24/7 WhatsApp booking simulator, live waiting-room token display, Digital Parchi (1-0-1), no-show recovery, Kharcha P&L, Doctor↔Pharmacy chamber marketplace (NMC 6.4 fixed rent only), and 7 Clinic AI agents.
+- **Hospital OS (OPD/IPD/ADT)** (`/hospital`) & **Diagnostics LIS** (`/lab`): Bed/ward matrix, UV-C cleaning status, barcode chain-of-custody, and authorised signatory report release.
+- **Pharmacy Pro & Wholesale** (`/pharmacy-pro`): Strip/Tab toggle, Party Rates A/B/C/W, 10+1 auto-schemes, Khata ageing (Overdue / 0–30 / 31–60 / 61–90), 30/60/90/180 expiry buckets, Chronic Refill Cards, Cold-Chain 2–8°C logs, Batch Recalls, GSTR-1/3B JSON exports, and 63-agent distributor map.
+- **10-Min Dark-Store** (`/darkstore`) & **Batch QR Verify** (`/verify-batch`): Geofenced 2 km hubs, dynamic ML ETA simulator, duplicate-label guard, and anti-counterfeit batch lookup.
+- **Doorstep Suitcase Care** (`/suitcase`): 8 scheduled non-emergency specialties (Pediatrics, Gynaecology, Pregnancy, ECG at Home, Heart, Diabetes, Physiotherapy, Dental).
+- **Dual-Logo 21-Template Document & Payment Slip Studio** (`/documents-studio`) & **Brand Studio** (`/brand-studio`): Upload partner logo once to co-brand every header, dashboard, letter, certificate, payment/salary slip, ID card, visiting card, T-shirt (S–3XL), and shopfront banner.
+- **Training Kit & 8-Slide Executive PPT Deck** (`/training-kit`): Role-specific SOP certification, uniform standards, and interactive Dual-Logo pitch/training presentation.
+- **Family Health Companion & CareShield 50%+ Aid** (`/patient`): Persistent after-login family health & daily routine tracker (Man, Woman, Child, Senior) plus 50%–100% company-sponsored financial aid for patients facing hardship.
+- **Brand Marketing & Ad Copy Hub** (`/marketing-hub`): Cinematic service-aligned promo banners & NMC-checked bilingual ad copy for WhatsApp, Instagram, LinkedIn, and print.
+- **Monthly Pricing & Auto-Renewals** (`/pricing`, `/renewals`) & **Commission Slab Engine** (`/commissions`): Transparent SaaS & franchise plans with T-30/T-15/T-7 auto-expiry reminders and NMC Clause 6.4 compliant non-clinical slabs.
+
+## Safety & Compliance Boundaries
+- Synthetic pilot demonstration data only; not a drug licence, government portal, or medical certification.
+- AI and robots never diagnose, prescribe, alter lab results, or approve Schedule H/H1/X dispensing.
+- NMC Code of Medical Ethics Clause 6.4 strictly blocks doctor referral, prescription-linked, and diagnostic specimen referral commissions.
+- Official regulatory verification links only (MoHFW, NMC, CDSCO, ABDM, MeitY DPDP 2025, GST, Invest India, IP India).

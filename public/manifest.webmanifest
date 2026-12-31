@@ -1,0 +1,30 @@
+{
+  "name": "AUREVIA HEALTH v7.0 — AI + Robotics Healthcare OS",
+  "short_name": "AUREVIA HEALTH",
+  "description": "Care Beyond Boundaries. Multi-tenant Pharmacy, Clinic, Hospital HMS/EMR, Diagnostics LIS/RIS, AYUSH, 10-Min Dark-Store, Dual-Logo Co-Branding & Robotics OS (Offline-Ready PWA)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F9F9",
+  "theme_color": "#087F68",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/banner-mobile-pwa-patient.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

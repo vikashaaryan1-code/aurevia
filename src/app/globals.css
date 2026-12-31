@@ -1,0 +1,224 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Luminous Royal Navy, Metallic Gold & Botanical Leaf Light 3D Glass Canvas */
+  body {
+    background:
+      radial-gradient(ellipse 75% 55% at 8% 0%, rgba(18, 122, 75, 0.09), transparent 60%),
+      radial-gradient(ellipse 65% 50% at 92% 4%, rgba(4, 30, 66, 0.10), transparent 55%),
+      radial-gradient(ellipse 60% 45% at 50% 45%, rgba(212, 155, 39, 0.11), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 85% 95%, rgba(10, 46, 102, 0.07), transparent 60%),
+      linear-gradient(160deg, #ffffff 0%, #f3f7ff 50%, #fffdf7 100%);
+    background-attachment: fixed;
+    color: #041E42;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#16965c] to-[#127A4B] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_22px_-8px_rgba(18,122,75,0.52),inset_0_1px_0_rgba(255,255,255,0.45)] border border-emerald-400/30 transition-all duration-200 hover:-translate-y-0.5 hover:from-[#1aad6a] hover:to-[#0D5E39] hover:shadow-[0_14px_28px_-8px_rgba(18,122,75,0.62)] active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-emerald-brand focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0;
+  }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#f6df93] via-[#dfb142] to-[#c48c19] px-4 py-2.5 text-sm font-extrabold text-navy shadow-[0_10px_24px_-8px_rgba(212,155,39,0.48),inset_0_1px_0_rgba(255,255,255,0.8)] border border-amber-200/80 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 active:translate-y-0 disabled:opacity-50;
+  }
+
+  .btn-navy {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#0A2E66] to-[#041E42] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_22px_-8px_rgba(4,30,66,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] border border-[#D49B27]/30 transition-all duration-200 hover:-translate-y-0.5 hover:from-[#14428A] hover:to-[#062447] focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2 disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200/90 bg-white/85 backdrop-blur-xl px-4 py-2.5 text-sm font-semibold text-navy shadow-[0_4px_14px_-4px_rgba(4,30,66,0.08),inset_0_1px_0_rgba(255,255,255,1)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:border-[#D49B27]/60 focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2 disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 px-3.5 py-2 text-sm font-semibold text-white shadow-[0_8px_18px_-6px_rgba(225,29,72,0.42),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all hover:-translate-y-0.5 hover:from-rose-600 hover:to-rose-800 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50;
+  }
+
+  /* Crystal Light 3D Glass Card — crisp specular rim + airy frosted depth */
+  .card {
+    @apply rounded-2xl border border-white/90 bg-white/75 backdrop-blur-2xl shadow-[0_8px_30px_-12px_rgba(15,37,48,0.10),0_1px_2px_rgba(15,37,48,0.04),inset_0_1px_0_rgba(255,255,255,1)];
+  }
+
+  .glass-3d {
+    @apply relative rounded-2xl border border-white/95 backdrop-blur-2xl transition-all duration-300;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(248, 251, 255, 0.78) 100%
+    );
+    box-shadow:
+      0 18px 44px -18px rgba(3, 38, 90, 0.16),
+      0 4px 12px -4px rgba(212, 155, 39, 0.10),
+      inset 0 1px 1px rgba(255, 255, 255, 1),
+      inset 0 -1px 0 rgba(212, 155, 39, 0.12);
+    transform-style: preserve-3d;
+  }
+
+  .glass-3d:hover {
+    transform: translateY(-3px) rotateX(1deg);
+    box-shadow:
+      0 26px 56px -20px rgba(3, 38, 90, 0.22),
+      0 6px 18px -6px rgba(212, 155, 39, 0.18),
+      0 0 0 1px rgba(212, 155, 39, 0.35),
+      inset 0 1px 1px rgba(255, 255, 255, 1);
+  }
+
+  /* Soft Crystal Glass Panel (Royal Navy + Gold + Botanical Emerald) */
+  .glass-dark {
+    @apply relative rounded-2xl border border-white/95 backdrop-blur-2xl text-navy;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(235, 244, 255, 0.84) 55%,
+      rgba(255, 249, 232, 0.85) 100%
+    );
+    box-shadow:
+      0 24px 60px -22px rgba(4, 30, 66, 0.24),
+      0 4px 16px -4px rgba(212, 155, 39, 0.14),
+      inset 0 1px 1px rgba(255, 255, 255, 1);
+  }
+
+  /* Bold Royal Navy & Gold Hero Overlay over Studio Photography */
+  .glass-hero-overlay {
+    background: linear-gradient(
+      105deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(243, 248, 255, 0.88) 52%,
+      rgba(255, 249, 232, 0.68) 100%
+    );
+  }
+
+  .glass-banner-light {
+    @apply relative overflow-hidden rounded-3xl border border-white/95 shadow-[0_20px_50px_-20px_rgba(4,30,66,0.16),inset_0_1px_0_rgba(255,255,255,1)];
+    background: linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(235, 244, 255, 0.88) 55%,
+      rgba(255, 249, 232, 0.86) 100%
+    );
+  }
+
+  .perspective-stage {
+    perspective: 1200px;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-slate-200/90 bg-white/90 px-3 py-2 text-sm text-navy placeholder:text-slate-400 shadow-[inset_0_1px_3px_rgba(15,37,48,0.05)] focus:border-emerald-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-brand/20;
+  }
+
+  .label {
+    @apply mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-600;
+  }
+
+  .table-wrap {
+    @apply w-full overflow-x-auto rounded-2xl border border-white/90 bg-white/95 backdrop-blur-xl shadow-[0_8px_24px_-12px_rgba(15,37,48,0.08)];
+  }
+
+  .th {
+    @apply whitespace-nowrap bg-slate-50/90 px-4 py-3 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200/80;
+  }
+
+  .td {
+    @apply px-4 py-3 text-sm text-navy border-b border-slate-100 align-middle;
+  }
+}
+
+/* Subtle luxury floating & entrance motion */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes fadeUpIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0px); }
+}
+
+@keyframes pulseSoft {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.78; transform: scale(1.03); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fadeUpIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pulse-soft {
+  animation: pulseSoft 2.6s ease-in-out infinite;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-fade-up,
+  .animate-pulse-soft {
+    animation: none !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr,
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .print-thermal-58 {
+    width: 58mm !important;
+    max-width: 58mm !important;
+    font-size: 10px !important;
+    padding: 2mm !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .print-thermal-80 {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    font-size: 11px !important;
+    padding: 3mm !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .print-sheet-a4 {
+    width: 100% !important;
+    max-width: 190mm !important;
+    box-shadow: none !important;
+  }
+}

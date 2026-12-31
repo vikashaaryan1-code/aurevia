@@ -1,0 +1,2 @@
+# Private object storage root (prescriptions, employee/licence docs, invoices)
+# Never place files from this directory inside public/

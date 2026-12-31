@@ -1,0 +1,1844 @@
+// Akul Dravin Pharmacy AI OS — Master Prisma Schema (v1.0 + v2.0 + v3.0 + v4.0)
+// Runs on SQLite for zero-setup local pilot; change provider to "postgresql" for production.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// 1. IDENTITY, TENANCY, PLANS & ENTITLEMENTS
+// ============================================================================
+
+model Plan {
+  id                  String   @id @default(uuid())
+  code                String   @unique // STARTER, GROWTH, PROFESSIONAL, BUSINESS, FRANCHISE_NETWORK, ENTERPRISE
+  name                String
+  monthlyPriceInr     Float
+  maxOutlets          Int
+  maxUsers            Int
+  maxRiders           Int
+  aiMonthlyCredits    Int
+  featuresJson        String // JSON array of feature flags
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenants             Tenant[]
+  subscriptions       Subscription[]
+}
+
+model Tenant {
+  id                  String   @id @default(uuid())
+  brandCode           String   @unique // e.g., ADPH-BR-0001
+  slug                String   @unique // e.g., makkah-pharmacy
+  name                String
+  legalName           String
+  status              String   @default("SETUP") // SETUP, ACTIVE, GRACE_PERIOD, RESTRICTED, SUSPENDED, ARCHIVED
+  planId              String
+  primaryColor        String   @default("#087F68")
+  accentColor         String   @default("#D5B45A")
+  supportPhone        String?
+  supportEmail        String?
+  gstNumber           String?
+  licenseVerified     Boolean  @default(false)
+  agreementAcceptedAt DateTime?
+  aiMonthlyBudgetInr  Float    @default(5000)
+  aiKillSwitch        Boolean  @default(false)
+  isDemo              Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  plan                Plan     @relation(fields: [planId], references: [id])
+  outlets             Outlet[]
+  memberships         Membership[]
+  subscriptions       Subscription[]
+  products            Product[]
+  suppliers           Supplier[]
+  customers           Customer[]
+  orders              Order[]
+  prescriptions       Prescription[]
+  campaigns           Campaign[]
+  leads               Lead[]
+  franchises          FranchiseAgreement[]
+  brandAssets         BrandAsset[]
+  employees           Employee[]
+  riders              Rider[]
+  aiJobs              AiJob[]
+  supportTickets      SupportTicket[]
+  reviews             Review[]
+  auditEvents         AuditEvent[]
+  documents           GeneratedDocument[]
+  automationRules     AutomationRule[]
+}
+
+model Subscription {
+  id                String   @id @default(uuid())
+  tenantId          String
+  planId            String
+  status            String   @default("ACTIVE") // TRIAL, ACTIVE, PAST_DUE, GRACE_PERIOD, RESTRICTED, CANCELLED
+  billingCycle      String   @default("MONTHLY")
+  amountInr         Float
+  currentPeriodEnd  DateTime
+  usageOrders       Int      @default(0)
+  usageAiCredits    Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  plan              Plan     @relation(fields: [planId], references: [id])
+  invoices          SaasInvoice[]
+}
+
+model SaasInvoice {
+  id                String   @id @default(uuid())
+  invoiceNumber     String   @unique
+  tenantId          String
+  subscriptionId    String
+  amountInr         Float
+  taxInr            Float
+  totalInr          Float
+  status            String   @default("PENDING") // PENDING, PAID, FAILED, REFUNDED
+  paymentRef        String?
+  dueDate           DateTime
+  paidAt            DateTime?
+  createdAt         DateTime @default(now())
+
+  subscription      Subscription @relation(fields: [subscriptionId], references: [id])
+}
+
+model Outlet {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  outletCode          String   @unique // e.g., ADPH-OT-000123-01
+  name                String
+  operatingFormat     String   @default("COCO") // COCO, FOFO, FOCO, COFO
+  jurisdictionCode    String // e.g., IN-BR, IN-MH, IN-DL
+  address             String
+  city                String
+  pincode             String
+  phone               String
+  operatingHours      String   @default("08:00-22:00")
+  servicePincodes     String // JSON array of serviceable pincodes
+  deliveryEnabled     Boolean  @default(true)
+  pickupEnabled       Boolean  @default(true)
+  status              String   @default("SETUP") // SETUP, LICENCE_REVIEW, READY, ACTIVE, RESTRICTED, CLOSED
+  franchiseId         String?
+  drugLicenceNumber   String?
+  drugLicenceStatus   String   @default("PENDING") // PENDING, VERIFIED, EXPIRED, SUSPENDED, REVOKED
+  drugLicenceExpiry   DateTime?
+  gstNumber           String?
+  isOpen              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  franchise           FranchiseAgreement? @relation(fields: [franchiseId], references: [id])
+  memberships         Membership[]
+  batches             StockBatch[]
+  stockLedger         StockLedger[]
+  purchaseOrders      PurchaseOrder[]
+  orders              Order[]
+  prescriptions       Prescription[]
+  posSales            PosSale[]
+  employees           Employee[]
+  riders              Rider[]
+  licences            OutletLicence[]
+  reviews             Review[]
+  brandAcks           BrandAcknowledgement[]
+}
+
+model User {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  phone             String?
+  name              String
+  passwordHash      String
+  mfaEnabled        Boolean  @default(false)
+  mfaSecret         String?
+  isActive          Boolean  @default(true)
+  accountType       String   @default("BUSINESS") // CLIENT, BUSINESS, STAFF
+  registrationStatus String  @default("APPROVED") // PENDING_APPROVAL, APPROVED, REJECTED
+  franchiseCategory String?  // MEDICAL_STORE, CLINIC, PHYSIOTHERAPY, DIAGNOSTIC_LAB, BLOOD_BANK, SUITCASE_CARE, HOSPITAL, FRANCHISE_NETWORK
+  preferredBillingCycle String? // MONTHLY, ANNUAL, ONE_TIME
+  businessName      String?
+  city              String?
+  gstOrLicenceNo    String?
+  approvalNote      String?
+  preferredLang     String   @default("en") // en, hi
+  lastLoginAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  memberships       Membership[]
+  sessions          Session[]
+  credentials       ProfessionalCredential[]
+  auditEvents       AuditEvent[]
+  employeeProfile   Employee?
+  riderProfile      Rider?
+  customerProfile   Customer?
+}
+
+model Membership {
+  id                String   @id @default(uuid())
+  userId            String
+  tenantId          String
+  outletId          String?
+  role              String // PLATFORM_SUPER_ADMIN, PLATFORM_FINANCE, BRAND_HQ_ADMIN, FRANCHISE_OWNER, OUTLET_MANAGER, REGISTERED_PHARMACIST, INVENTORY_MANAGER, CASHIER_POS, MARKETING_MANAGER, HR_SUPERVISOR, DELIVERY_RIDER, CUSTOMER, AUDITOR_READONLY, LEGAL_COMPLIANCE
+  permissionsJson   String   @default("[]")
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user              User     @relation(fields: [userId], references: [id])
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  outlet            Outlet?  @relation(fields: [outletId], references: [id])
+
+  @@unique([userId, tenantId, role])
+}
+
+model Session {
+  id                String   @id @default(uuid())
+  userId            String
+  tokenHash         String   @unique
+  activeTenantId    String
+  activeOutletId    String?
+  activeRole        String
+  mfaVerified       Boolean  @default(false)
+  ipAddress         String?
+  userAgent         String?
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  createdAt         DateTime @default(now())
+
+  user              User     @relation(fields: [userId], references: [id])
+}
+
+// ============================================================================
+// 2. CATALOGUE, SUPPLIERS, BATCH INVENTORY & IMMUTABLE STOCK LEDGER
+// ============================================================================
+
+model Category {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  name        String
+  nameHi      String?
+  icon        String?
+  sortOrder   Int       @default(0)
+  products    Product[]
+}
+
+model Product {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  categoryId          String
+  sku                 String
+  slug                String
+  barcode             String?
+  name                String
+  genericComposition  String
+  manufacturer        String
+  strength            String?
+  dosageForm          String? // Tablet, Syrup, Capsule, Cream, Device, FMCG
+  packSize            String
+  hsnCode             String   @default("3004")
+  gstPercent          Float    @default(12)
+  mrp                 Float
+  sellingPrice        Float
+  drugSchedule        String   @default("OTC") // OTC, FMCG, RX, H, H1, X
+  prescriptionReq     Boolean  @default(false)
+  coldChain           Boolean  @default(false)
+  storageCondition    String   @default("Store below 25°C in a cool dry place")
+  approvalStatus      String   @default("APPROVED") // DRAFT, PENDING_APPROVAL, APPROVED, BLOCKED, RECALLED, ARCHIVED
+  isVisible           Boolean  @default(true)
+  isPurchasable       Boolean  @default(true)
+  reorderLevel        Int      @default(20)
+  imageUrl            String?
+  description         String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  category            Category @relation(fields: [categoryId], references: [id])
+  batches             StockBatch[]
+  stockLedger         StockLedger[]
+  orderItems          OrderItem[]
+  posItems            PosSaleItem[]
+  poItems             PurchaseOrderItem[]
+
+  @@unique([tenantId, sku])
+  @@unique([tenantId, slug])
+}
+
+model Supplier {
+  id              String   @id @default(uuid())
+  tenantId        String
+  code            String
+  name            String
+  contactPerson   String?
+  phone           String
+  email           String?
+  gstNumber       String?
+  drugLicenceNo   String?
+  leadTimeDays    Int      @default(2)
+  fillRatePct     Float    @default(98)
+  isApproved      Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  purchaseOrders  PurchaseOrder[]
+
+  @@unique([tenantId, code])
+}
+
+model StockBatch {
+  id                String   @id @default(uuid())
+  tenantId          String
+  outletId          String
+  productId         String
+  batchNumber       String
+  expiryDate        DateTime
+  purchaseCost      Float
+  mrp               Float
+  rackBin           String   @default("A-01")
+  onHandQty         Int      @default(0)
+  reservedQty       Int      @default(0)
+  damagedQty        Int      @default(0)
+  status            String   @default("SELLABLE") // SELLABLE, QUARANTINE, RECALLED, EXPIRED
+  supplierInvoice   String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  outlet            Outlet   @relation(fields: [outletId], references: [id])
+  product           Product  @relation(fields: [productId], references: [id])
+  ledgerEntries     StockLedger[]
+
+  @@unique([outletId, productId, batchNumber])
+}
+
+// Append-only immutable stock movement ledger
+model StockLedger {
+  id              String   @id @default(uuid())
+  tenantId        String
+  outletId        String
+  productId       String
+  batchId         String
+  eventType       String // GOODS_RECEIVED, SALE_RESERVED, SALE_DISPATCHED, SALE_REVERSED, CUSTOMER_RETURN, SUPPLIER_RETURN, TRANSFER_OUT, TRANSFER_IN, DAMAGE, EXPIRY, RECALL_HOLD, COUNT_ADJUSTMENT
+  quantityDelta   Int
+  balanceAfter    Int
+  sourceRef       String // PO/GRN/Order/POS/Transfer ID
+  reason          String
+  actorId         String
+  createdAt       DateTime @default(now())
+
+  outlet          Outlet   @relation(fields: [outletId], references: [id])
+  product         Product  @relation(fields: [productId], references: [id])
+  batch           StockBatch @relation(fields: [batchId], references: [id])
+}
+
+model PurchaseOrder {
+  id              String   @id @default(uuid())
+  tenantId        String
+  outletId        String
+  supplierId      String
+  poNumber        String   @unique
+  status          String   @default("APPROVED") // DRAFT, PENDING_APPROVAL, APPROVED, RECEIVED, PARTIAL, CANCELLED
+  supplierInvoice String?
+  totalAmount     Float    @default(0)
+  notes           String?
+  createdById     String
+  receivedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  outlet          Outlet   @relation(fields: [outletId], references: [id])
+  supplier        Supplier @relation(fields: [supplierId], references: [id])
+  items           PurchaseOrderItem[]
+}
+
+model PurchaseOrderItem {
+  id              String   @id @default(uuid())
+  purchaseOrderId String
+  productId       String
+  orderedQty      Int
+  receivedQty     Int      @default(0)
+  unitCost        Float
+  batchNumber     String?
+  expiryDate      DateTime?
+
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  product         Product       @relation(fields: [productId], references: [id])
+}
+
+model StockTransfer {
+  id              String   @id @default(uuid())
+  tenantId        String
+  transferCode    String   @unique
+  fromOutletId    String
+  toOutletId      String
+  productId       String
+  batchNumber     String
+  quantity        Int
+  status          String   @default("COMPLETED") // REQUESTED, DISPATCHED, COMPLETED, CANCELLED
+  reason          String
+  actorId         String
+  createdAt       DateTime @default(now())
+}
+
+// ============================================================================
+// 3. CUSTOMERS, CRM, CONSENTS, ORDERS, PRESCRIPTIONS, POS & REVIEWS
+// ============================================================================
+
+model Customer {
+  id                String   @id @default(uuid())
+  tenantId          String
+  userId            String?  @unique
+  customerRef       String   @unique // Non-sequential opaque code e.g. ADPH-CU-xxx
+  name              String
+  phone             String
+  email             String?
+  loyaltyPoints     Int      @default(0)
+  marketingSmsOptIn Boolean  @default(false)
+  marketingWaOptIn  Boolean  @default(false)
+  marketingEmailOptIn Boolean @default(false)
+  suppressed        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  user              User?    @relation(fields: [userId], references: [id])
+  addresses         CustomerAddress[]
+  consents          ConsentRecord[]
+  orders            Order[]
+  prescriptions     Prescription[]
+  reviews           Review[]
+  tickets           SupportTicket[]
+}
+
+model CustomerAddress {
+  id          String   @id @default(uuid())
+  customerId  String
+  label       String   @default("Home")
+  line1       String
+  landmark    String?
+  city        String
+  pincode     String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  customer    Customer @relation(fields: [customerId], references: [id])
+}
+
+model ConsentRecord {
+  id            String   @id @default(uuid())
+  tenantId      String
+  customerId    String
+  purpose       String // TRANSACTIONAL, MARKETING_SMS, MARKETING_WHATSAPP, MARKETING_EMAIL, DATA_PROCESSING
+  channel       String // WEB, WHATSAPP, SMS, EMAIL, IN_STORE
+  granted       Boolean
+  noticeVersion String   @default("DPDP-2026-v1")
+  source        String   @default("STOREFRONT")
+  createdAt     DateTime @default(now())
+
+  customer      Customer @relation(fields: [customerId], references: [id])
+}
+
+model Order {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  outletId            String
+  customerId          String
+  reference           String   @unique // e.g., ORD-2026-0001
+  idempotencyKey      String?  @unique
+  fulfilmentType      String   @default("DELIVERY") // DELIVERY, PICKUP
+  deliveryAddress     String?
+  deliveryPincode     String?
+  // Strictly separated Order & Payment states per Blueprint §6.1
+  status              String   @default("PENDING_CONFIRMATION") // DRAFT, PENDING_REVIEW, NEEDS_CUSTOMER_ACTION, APPROVED, CONFIRMED, PACKING, READY_FOR_PICKUP, OUT_FOR_DELIVERY, COMPLETED, REJECTED, CANCELLED, EXPIRED
+  paymentStatus       String   @default("UNPAID") // UNPAID, PENDING, PAID, PARTIALLY_REFUNDED, REFUNDED, FAILED
+  paymentMethod       String   @default("COD") // COD, UPI, CARD, OFFLINE
+  paymentRef          String?
+  requiresPrescription Boolean @default(false)
+  prescriptionStatus  String   @default("NOT_REQUIRED") // NOT_REQUIRED, PENDING_UPLOAD, PENDING_REVIEW, APPROVED, NEEDS_CUSTOMER_ACTION, REJECTED
+  subtotal            Float
+  discountAmount      Float    @default(0)
+  taxAmount           Float
+  deliveryFee         Float    @default(0)
+  totalAmount         Float
+  promoCode           String?
+  etaRange            String?
+  customerNotes       String?
+  cancelReason        String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  outlet              Outlet   @relation(fields: [outletId], references: [id])
+  customer            Customer @relation(fields: [customerId], references: [id])
+  items               OrderItem[]
+  events              OrderEvent[]
+  prescriptions       Prescription[]
+  deliveryJob         DeliveryJob?
+  reviews             Review[]
+}
+
+// Price & tax snapshot preserved permanently so catalogue edits never rewrite history
+model OrderItem {
+  id                String   @id @default(uuid())
+  orderId           String
+  productId         String
+  productName       String
+  sku               String
+  genericSnapshot   String
+  hsnCode           String
+  gstPercent        Float
+  unitMrp           Float
+  unitPrice         Float
+  quantity          Int
+  taxAmount         Float
+  lineTotal         Float
+  prescriptionReq   Boolean
+  allocatedBatchId  String?
+  allocatedBatchNo  String?
+
+  order             Order    @relation(fields: [orderId], references: [id])
+  product           Product  @relation(fields: [productId], references: [id])
+}
+
+model OrderEvent {
+  id          String   @id @default(uuid())
+  orderId     String
+  eventType   String
+  fromState   String?
+  toState     String
+  note        String
+  actorId     String
+  actorRole   String
+  createdAt   DateTime @default(now())
+
+  order       Order    @relation(fields: [orderId], references: [id])
+}
+
+model Prescription {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  outletId            String
+  customerId          String
+  orderId             String?
+  rxCode              String   @unique // e.g., RX-2026-0001
+  patientName         String
+  doctorName          String?
+  doctorRegNo         String?
+  storageKey          String // Private file path outside public/
+  fileMimeType        String
+  fileSizeBytes       Int
+  fileSha256          String
+  ocrDraftJson        String? // Non-authoritative OCR draft; AI cannot approve
+  status              String   @default("PENDING_REVIEW") // PENDING_REVIEW, APPROVED, NEEDS_CUSTOMER_ACTION, REJECTED
+  reviewedById        String?
+  reviewerName        String?
+  reviewerRegNo       String?
+  decisionReason      String?
+  reviewedAt          DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  outlet              Outlet   @relation(fields: [outletId], references: [id])
+  customer            Customer @relation(fields: [customerId], references: [id])
+  order               Order?   @relation(fields: [orderId], references: [id])
+  events              PrescriptionReviewEvent[]
+}
+
+model PrescriptionReviewEvent {
+  id              String   @id @default(uuid())
+  prescriptionId  String
+  eventType       String // UPLOADED, VIEWED, OCR_DRAFTED, APPROVED, NEEDS_CUSTOMER_ACTION, REJECTED, DISPENSED
+  note            String
+  actorId         String
+  actorRole       String
+  createdAt       DateTime @default(now())
+
+  prescription    Prescription @relation(fields: [prescriptionId], references: [id])
+}
+
+model PosSale {
+  id              String   @id @default(uuid())
+  tenantId        String
+  outletId        String
+  invoiceNumber   String   @unique
+  idempotencyKey  String?  @unique
+  customerName    String   @default("Walk-in Customer")
+  customerPhone   String?
+  cashierId       String
+  pharmacistId    String?
+  subtotal        Float
+  discountAmount  Float    @default(0)
+  discountReason  String?
+  taxAmount       Float
+  totalAmount     Float
+  paymentMethod   String // CASH, UPI, CARD
+  paymentStatus   String   @default("PAID") // PAID, VOIDED, REFUNDED
+  voidReason      String?
+  createdAt       DateTime @default(now())
+
+  outlet          Outlet   @relation(fields: [outletId], references: [id])
+  items           PosSaleItem[]
+}
+
+model PosSaleItem {
+  id              String   @id @default(uuid())
+  posSaleId       String
+  productId       String
+  productName     String
+  batchId         String
+  batchNumber     String
+  expiryDate      DateTime
+  hsnCode         String
+  gstPercent      Float
+  quantity        Int
+  unitPrice       Float
+  taxAmount       Float
+  lineTotal       Float
+
+  posSale         PosSale  @relation(fields: [posSaleId], references: [id])
+  product         Product  @relation(fields: [productId], references: [id])
+}
+
+model Lead {
+  id              String   @id @default(uuid())
+  tenantId        String
+  leadCode        String   @unique
+  leadType        String   @default("CUSTOMER") // CUSTOMER, FRANCHISE
+  name            String
+  phone           String
+  email           String?
+  city            String?
+  source          String   @default("WEB") // WEB, WALK_IN, REFERRAL, WHATSAPP, CAMPAIGN
+  stage           String   @default("NEW") // NEW, CONTACTED, QUALIFIED, PROPOSAL, WON, LOST
+  priority        String   @default("MEDIUM") // LOW, MEDIUM, HIGH
+  ownerId         String?
+  nextFollowUpAt  DateTime?
+  notes           String?
+  aiSummaryDraft  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  interactions    LeadInteraction[]
+}
+
+model LeadInteraction {
+  id          String   @id @default(uuid())
+  leadId      String
+  channel     String // CALL, WHATSAPP, EMAIL, VISIT, NOTE
+  summary     String
+  actorId     String
+  createdAt   DateTime @default(now())
+
+  lead        Lead     @relation(fields: [leadId], references: [id])
+}
+
+model Review {
+  id                String   @id @default(uuid())
+  tenantId          String
+  outletId          String
+  orderId           String
+  customerId        String
+  overallRating     Int // 1-5
+  packagingRating   Int      @default(5)
+  deliveryRating    Int      @default(5)
+  comment           String
+  verifiedBadge     Boolean  @default(true)
+  moderationStatus  String   @default("PUBLISHED") // PUBLISHED, FLAGGED, HIDDEN_SPAM
+  aiSentiment       String? // POSITIVE, NEUTRAL, NEGATIVE (labelled AI-derived)
+  aiTopicsJson      String?
+  responseDraft     String?
+  publicResponse    String?
+  respondedById     String?
+  respondedAt       DateTime?
+  createdAt         DateTime @default(now())
+
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  outlet            Outlet   @relation(fields: [outletId], references: [id])
+  order             Order    @relation(fields: [orderId], references: [id])
+  customer          Customer @relation(fields: [customerId], references: [id])
+}
+
+model SupportTicket {
+  id                String   @id @default(uuid())
+  tenantId          String
+  outletId          String?
+  customerId        String?
+  orderRef          String?
+  ticketCode        String   @unique
+  category          String // LATE_DELIVERY, MISSING_ITEM, DAMAGED, WRONG_ITEM, PAYMENT, PRESCRIPTION, GENERAL
+  urgency           String   @default("NORMAL") // LOW, NORMAL, HIGH, CRITICAL
+  status            String   @default("NEW") // NEW, ASSIGNED, IN_PROGRESS, WAITING_CUSTOMER, RESOLVED, CLOSED
+  subject           String
+  description       String
+  ownerId           String?
+  resolutionNotes   String?
+  slaDueAt          DateTime
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  customer          Customer? @relation(fields: [customerId], references: [id])
+}
+
+// ============================================================================
+// 4. FRANCHISE, BRANDING, FINANCE & IMMUTABLE ROYALTY/COMMISSION LEDGERS
+// ============================================================================
+
+model FranchiseAgreement {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  franchiseCode       String   @unique // e.g., ADPH-FR-000123
+  ownerName           String
+  ownerEmail          String
+  ownerPhone          String
+  operatingFormat     String   @default("FOFO") // COCO, FOFO, FOCO, COFO
+  territoryName       String
+  territoryPincodes   String // JSON array
+  status              String   @default("APPLIED") // APPLIED, DUE_DILIGENCE, AGREEMENT_PENDING, ACTIVE, SUSPENDED, TERMINATED
+  agreementVersion    String   @default("v4.0-STD")
+  oneTimeFeeInr       Float    @default(250000)
+  royaltyPercent      Float    @default(6.0)
+  marketingFundPct    Float    @default(2.0)
+  minimumGuaranteeInr Float    @default(0)
+  effectiveFrom       DateTime @default(now())
+  expiresAt           DateTime
+  dueDiligenceJson    String   @default("{}")
+  approvedById        String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  outlets             Outlet[]
+  royalties           RoyaltyLedger[]
+}
+
+// Immutable financial ledger (sales, refunds, payouts, settlements)
+model FinancialLedger {
+  id              String   @id @default(uuid())
+  tenantId        String
+  outletId        String?
+  entryType       String // SALE, REFUND, POS_SALE, ROYALTY_ACCRUAL, ROYALTY_REVERSAL, COMMISSION, SETTLEMENT, SUBSCRIPTION_PAYMENT, ADJUSTMENT
+  direction       String // CREDIT, DEBIT
+  amountInr       Float
+  taxInr          Float    @default(0)
+  sourceType      String // ORDER, POS_SALE, ROYALTY, SAAS_INVOICE, MANUAL_APPROVAL
+  sourceRef       String
+  description     String
+  status          String   @default("POSTED") // POSTED, RECONCILED
+  actorId         String
+  createdAt       DateTime @default(now())
+}
+
+model RoyaltyLedger {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  franchiseId         String
+  outletId            String
+  periodMonth         String // e.g., 2026-12
+  eligibleSalesInr    Float
+  royaltyRatePct      Float
+  royaltyAmountInr    Float
+  marketingFundInr    Float    @default(0)
+  adjustmentsInr      Float    @default(0)
+  netPayableInr       Float
+  status              String   @default("DRAFT") // DRAFT, STATEMENT_ISSUED, DISPUTED, APPROVED, SETTLED
+  disputeNote         String?
+  sourceRefsJson      String   @default("[]")
+  approvedById        String?
+  settledRef          String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  franchise           FranchiseAgreement @relation(fields: [franchiseId], references: [id])
+}
+
+model BrandAsset {
+  id              String   @id @default(uuid())
+  tenantId        String
+  assetCode       String   @unique
+  category        String // LOGO, PACKAGING, SIGNAGE, UNIFORM, SOCIAL_TEMPLATE, DOCUMENT_TEMPLATE
+  title           String
+  version         String   @default("1.0")
+  status          String   @default("PUBLISHED") // DRAFT, PUBLISHED, SUPERSEDED, WITHDRAWN
+  description     String?
+  previewUrl      String?
+  usageRules      String?
+  approvedById    String?
+  createdAt       DateTime @default(now())
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  acknowledgements BrandAcknowledgement[]
+}
+
+model BrandAcknowledgement {
+  id            String   @id @default(uuid())
+  assetId       String
+  outletId      String
+  actorId       String
+  acknowledgedAt DateTime @default(now())
+
+  asset         BrandAsset @relation(fields: [assetId], references: [id])
+  outlet        Outlet     @relation(fields: [outletId], references: [id])
+}
+
+// ============================================================================
+// 5. WORKFORCE, HRMS, ATTENDANCE, RIDERS & DELIVERY DISPATCH
+// ============================================================================
+
+model Employee {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  outletId            String
+  userId              String?  @unique
+  employeeCode        String   @unique // e.g., ADPH-EMP-000789
+  name                String
+  designation         String
+  workerClass         String   @default("FULL_TIME_EMPLOYEE") // FULL_TIME_EMPLOYEE, FIXED_TERM, CONTRACTOR, GIG_PARTNER, VENDOR_STAFF
+  jurisdictionCode    String   @default("IN-BR")
+  phone               String
+  email               String?
+  status              String   @default("ACTIVE") // INVITED, ONBOARDED, ACTIVE, SUSPENDED, EXITED
+  shiftName           String   @default("Morning 08:00-16:00")
+  joiningDate         DateTime @default(now())
+  createdAt           DateTime @default(now())
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  outlet              Outlet   @relation(fields: [outletId], references: [id])
+  user                User?    @relation(fields: [userId], references: [id])
+  attendanceEvents    AttendanceEvent[]
+  leaveRequests       LeaveRequest[]
+  tasks               WorkTask[]
+}
+
+model AttendanceEvent {
+  id              String   @id @default(uuid())
+  tenantId        String
+  outletId        String
+  employeeId      String
+  eventType       String // CLOCK_IN, CLOCK_OUT, CORRECTION_REQUEST
+  timestamp       DateTime @default(now())
+  method          String   @default("WEB_PIN") // WEB_PIN, QR, MANAGER_ENTRY
+  correctionNote  String?
+  approvalStatus  String   @default("RECORDED") // RECORDED, PENDING_APPROVAL, APPROVED, REJECTED
+  approvedById    String?
+
+  employee        Employee @relation(fields: [employeeId], references: [id])
+}
+
+model LeaveRequest {
+  id            String   @id @default(uuid())
+  tenantId      String
+  employeeId    String
+  fromDate      DateTime
+  toDate        DateTime
+  reason        String
+  status        String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  approvedById  String?
+  createdAt     DateTime @default(now())
+
+  employee      Employee @relation(fields: [employeeId], references: [id])
+}
+
+model WorkTask {
+  id            String   @id @default(uuid())
+  tenantId      String
+  outletId      String
+  employeeId    String?
+  title         String
+  category      String   @default("OPERATIONS") // PHARMACY, INVENTORY, DELIVERY, COMPLIANCE, SALES
+  priority      String   @default("NORMAL")
+  status        String   @default("OPEN") // OPEN, IN_PROGRESS, DONE
+  dueDate       DateTime?
+  createdAt     DateTime @default(now())
+
+  employee      Employee? @relation(fields: [employeeId], references: [id])
+}
+
+model Rider {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  outletId            String
+  userId              String?  @unique
+  riderCode           String   @unique // e.g., ADPH-RD-000456
+  name                String
+  phone               String
+  vehicleType         String   @default("BIKE") // BIKE, EV_SCOOTER, CYCLE
+  vehicleNumber       String?
+  licenceStatus       String   @default("VERIFIED") // PENDING, VERIFIED, EXPIRED
+  trainingCompleted   Boolean  @default(true)
+  isOnShift           Boolean  @default(false)
+  isAvailable         Boolean  @default(false)
+  activeShiftStart    DateTime?
+  codCashInHand       Float    @default(0)
+  uniformIssuedJson   String   @default("[]")
+  safetyScore         Float    @default(100)
+  createdAt           DateTime @default(now())
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+  outlet              Outlet   @relation(fields: [outletId], references: [id])
+  user                User?    @relation(fields: [userId], references: [id])
+  jobs                DeliveryJob[]
+  incidents           RiderIncident[]
+  assets              RiderAsset[]
+}
+
+model DeliveryJob {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  outletId            String
+  orderId             String   @unique
+  riderId             String?
+  status              String   @default("UNASSIGNED") // UNASSIGNED, OFFERED, ACCEPTED, PICKED_UP, OUT_FOR_DELIVERY, DELIVERED, FAILED, RETURNED
+  maskedCustomerName  String
+  maskedPhone         String
+  deliveryZone        String
+  addressSummary      String
+  deliveryOtp         String // One-time OTP for delivery confirmation
+  pickupScanCode      String?
+  codAmountToCollect  Float    @default(0)
+  codCollected        Boolean  @default(false)
+  declineReason       String?
+  exceptionReason     String?
+  podMethod           String? // OTP, SIGNATURE, PHOTO
+  acceptedAt          DateTime?
+  pickedUpAt          DateTime?
+  deliveredAt         DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  order               Order    @relation(fields: [orderId], references: [id])
+  rider               Rider?   @relation(fields: [riderId], references: [id])
+}
+
+model RiderAsset {
+  id            String   @id @default(uuid())
+  riderId       String
+  assetType     String // UNIFORM_SHIRT, HELMET, INSULATED_BAG, ID_BADGE, SEAL_PACK
+  serialNumber  String   @unique
+  size          String?
+  condition     String   @default("GOOD")
+  issuedAt      DateTime @default(now())
+  acknowledged  Boolean  @default(true)
+
+  rider         Rider    @relation(fields: [riderId], references: [id])
+}
+
+model RiderIncident {
+  id            String   @id @default(uuid())
+  riderId       String
+  deliveryJobId String?
+  category      String // SAFETY, ACCIDENT, CUSTOMER_UNAVAILABLE, WRONG_ITEM, DAMAGED, HARASSMENT
+  description   String
+  status        String   @default("OPEN") // OPEN, INVESTIGATING, RESOLVED
+  createdAt     DateTime @default(now())
+
+  rider         Rider    @relation(fields: [riderId], references: [id])
+}
+
+// ============================================================================
+// 6. MARKETING, CAMPAIGNS & GOVERNED AI WORKFORCE
+// ============================================================================
+
+model Campaign {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  name                String
+  channel             String // WHATSAPP, SMS, EMAIL, SOCIAL_BANNER
+  objective           String
+  audienceSegment     String
+  eligibleCount       Int      @default(0)
+  suppressedCount     Int      @default(0)
+  draftCopyEn         String
+  draftCopyHi         String?
+  budgetCapInr        Float    @default(5000)
+  actualSpendInr      Float    @default(0)
+  policyCheckPassed   Boolean  @default(false)
+  policyWarningsJson  String   @default("[]")
+  status              String   @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED, PUBLISHED, BLOCKED
+  approvedById        String?
+  publishedAt         DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+model AiAgentConfig {
+  id              String   @id @default(uuid())
+  agentKey        String   @unique // SALES_COPILOT, SUPPORT_CONCIERGE, INVENTORY_ANALYST, CAMPAIGN_COPILOT, CREATIVE_STUDIO, FRANCHISE_ANALYST, FINANCE_ASSISTANT, HR_ASSISTANT, COMPLIANCE_ASSISTANT, DISPATCH_AI
+  name            String
+  autonomyTier    String // TIER_0_OBSERVE, TIER_1_RECOMMEND, TIER_2_PREPARE, TIER_3_BOUNDED, TIER_4_APPROVAL
+  promptVersion   String   @default("v4.0.1")
+  modelRoute      String   @default("policy-guarded-local")
+  monthlyCapInr   Float    @default(2500)
+  killSwitch      Boolean  @default(false)
+  allowedToolsJson String
+  forbiddenRules  String
+  updatedAt       DateTime @updatedAt
+}
+
+model AiJob {
+  id                String   @id @default(uuid())
+  tenantId          String
+  outletId          String?
+  agentKey          String
+  actorId           String
+  purpose           String
+  inputSummary      String
+  outputJson        String
+  riskLevel         String   @default("LOW") // LOW, MEDIUM, HIGH, BLOCKED
+  requiresApproval  Boolean  @default(false)
+  status            String   @default("DRAFT_ONLY") // DRAFT_ONLY, PENDING_APPROVAL, APPROVED, REJECTED, BLOCKED
+  modelVersion      String   @default("policy-guarded-v4.0")
+  estimatedCostInr  Float    @default(0.15)
+  traceId           String
+  createdAt         DateTime @default(now())
+
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+model ApprovalRequest {
+  id              String   @id @default(uuid())
+  tenantId        String
+  outletId        String?
+  requestType     String // CAMPAIGN_PUBLISH, REFUND, STOCK_ADJUST, FRANCHISE_ACTIVATE, DOCUMENT_ISSUE, RULE_PUBLISH, AI_ACTION, ROYALTY_ADJUST
+  entityType      String
+  entityId        String
+  title           String
+  beforeDiffJson  String   @default("{}")
+  afterDiffJson   String   @default("{}")
+  requestedById   String
+  status          String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  decidedById     String?
+  decisionReason  String?
+  decidedAt       DateTime?
+  createdAt       DateTime @default(now())
+}
+
+model AutomationRule {
+  id              String   @id @default(uuid())
+  tenantId        String
+  triggerEvent    String // OrderCreated, PrescriptionUploaded, OrderPacked, DeliveryCompleted, LowStockForecast, ExpiryRiskDetected, NegativeReviewReceived, OutletLicenceExpiring
+  name            String
+  actionSummary   String
+  fallbackPolicy  String
+  isEnabled       Boolean  @default(true)
+  dryRunCount     Int      @default(0)
+  executionCount  Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+// ============================================================================
+// 7. PAN-INDIA JURISDICTION, COMPLIANCE, CREDENTIALS & DOCUMENT STUDIO (v4.0)
+// ============================================================================
+
+model Jurisdiction {
+  id                  String   @id @default(uuid())
+  code                String   @unique // IN-AN, IN-AP, ..., IN-WB (all 28 states + 8 UTs)
+  name                String
+  type                String // STATE, UNION_TERRITORY
+  drugControlAuthority String
+  pharmacyCouncilName String
+  labourDepartment    String
+  ruleVersion         String   @default("2026.1")
+  status              String   @default("PILOT_VERIFIED") // ACTIVE, PILOT_VERIFIED, REVIEW_REQUIRED
+  retailLicenceForms  String   @default("Form 20 & Form 21 (Drugs Rules 1945)")
+  deliveryRuleSummary String
+  employmentCodeNote  String
+  officialSourceUrl   String
+  effectiveFrom       DateTime @default(now())
+  nextReviewDate      DateTime
+  updatedAt           DateTime @updatedAt
+
+  rules               RuleChange[]
+}
+
+model RuleChange {
+  id                String   @id @default(uuid())
+  jurisdictionCode  String
+  title             String
+  actReference      String
+  summary           String
+  impactAssessment  String?
+  effectiveFrom     DateTime
+  status            String   @default("REVIEW_REQUIRED") // DRAFT, REVIEW_REQUIRED, LEGAL_REVIEW, APPROVED, PUBLISHED
+  proposedById      String
+  approvedById      String?
+  createdAt         DateTime @default(now())
+
+  jurisdiction      Jurisdiction @relation(fields: [jurisdictionCode], references: [code])
+}
+
+model OutletLicence {
+  id                String   @id @default(uuid())
+  tenantId          String
+  outletId          String
+  licenceType       String // RETAIL_DRUG_20, RETAIL_DRUG_21, WHOLESALE_20B, FSSAI, GST, SHOPS_EST
+  licenceNumber     String
+  holderName        String
+  premisesAddress   String
+  permittedCatsJson String   @default("[\"OTC\",\"RX\",\"H\"]")
+  status            String   @default("PENDING") // PENDING, VERIFIED, EXPIRED, SUSPENDED, REVOKED
+  expiresAt         DateTime
+  evidenceHash      String?
+  verifiedById      String?
+  verifiedAt        DateTime?
+  createdAt         DateTime @default(now())
+
+  outlet            Outlet   @relation(fields: [outletId], references: [id])
+}
+
+// Strict separation of Academic vs State Pharmacy Council vs Company ID vs Franchise Cert
+model ProfessionalCredential {
+  id                    String   @id @default(uuid())
+  tenantId              String
+  userId                String
+  credentialClass       String // ACADEMIC_DEGREE, STATE_PHARMACY_COUNCIL_REG, COMPANY_PHARMACIST_ID, TRAINING_CERTIFICATE
+  title                 String // e.g., B.Pharm, Bihar State Pharmacy Council Registration
+  issuingAuthority      String
+  registrationNumber    String
+  jurisdictionCode      String   @default("IN-BR")
+  status                String   @default("PENDING") // NOT_SUBMITTED, PENDING, VERIFIED, EXPIRED, SUSPENDED, REVOKED, UNVERIFIABLE
+  expiresAt             DateTime?
+  verificationMethod    String   @default("MANUAL_DOCUMENT_REVIEW")
+  evidenceHash          String?
+  verifiedById          String?
+  verifiedAt            DateTime?
+  notes                 String?
+  createdAt             DateTime @default(now())
+
+  user                  User     @relation(fields: [userId], references: [id])
+}
+
+model GeneratedDocument {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  outletId            String?
+  docCode             String   @unique // e.g., ADPH-DOC-9A3F21
+  qrToken             String   @unique // Non-sequential opaque token for /verify/[token]
+  templateFamily      String // FRANCHISE_LOI, APPOINTMENT_LETTER, PHARMACIST_ENGAGEMENT, RIDER_ID, TRAINING_CERT, OUTLET_READINESS, WELCOME_KIT
+  templateVersion     String   @default("v4.0")
+  language            String   @default("en") // en, hi
+  jurisdictionCode    String   @default("IN-BR")
+  title               String
+  recipientName       String
+  recipientType       String // FRANCHISE_OWNER, OUTLET, REGISTERED_PHARMACIST, EMPLOYEE, RIDER, VENDOR
+  bodyText            String
+  disclaimerText      String   @default("Company-issued internal document. This document is not a government licence, statutory registration, professional qualification or regulatory approval. Verify statutory permissions with the issuing authority.")
+  signatureMethod     String   @default("INTERNAL_APPROVAL_HASH") // INTERNAL_APPROVAL_HASH, ESIGN, DSC
+  signatureHash       String?
+  status              String   @default("DRAFT") // DRAFT, PENDING_APPROVAL, ISSUED, SUPERSEDED, REVOKED
+  revocationReason    String?
+  createdById         String
+  approvedById        String?
+  issuedAt            DateTime?
+  createdAt           DateTime @default(now())
+
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+// ============================================================================
+// 8. IMMUTABLE AUDIT LOGS & SECURITY EVENTS
+// ============================================================================
+
+model AuditEvent {
+  id            String   @id @default(uuid())
+  requestId     String
+  tenantId      String?
+  outletId      String?
+  actorId       String?
+  actorRole     String?
+  action        String // e.g., ORDER_CREATED, RX_APPROVED, STOCK_ADJUSTED, CROSS_TENANT_DENIED, DOC_ISSUED
+  entityType    String
+  entityId      String
+  reason        String?
+  beforeJson    String?
+  afterJson     String?
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+
+  tenant        Tenant?  @relation(fields: [tenantId], references: [id])
+  actor         User?    @relation(fields: [actorId], references: [id])
+}
+
+model SecurityEvent {
+  id              String   @id @default(uuid())
+  severity        String // LOW, MEDIUM, HIGH, CRITICAL
+  category        String // CROSS_TENANT_ATTEMPT, AUTH_FAILURE, AI_POLICY_BLOCK, RX_ACCESS, BREAK_GLASS, RATE_LIMIT, PROMPT_INJECTION
+  message         String
+  tenantId        String?
+  actorId         String?
+  requestId       String
+  status          String   @default("OPEN") // OPEN, INVESTIGATING, ESCALATED, RESOLVED
+  assignedTo      String?
+  remediationNote String?
+  resolvedAt      DateTime?
+  resolved        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+}
+
+// ============================================================================
+// 9. AUREVIA NEXUS ROBOTICS OS (PHARMACY, CLINIC, HOSPITAL, DARK-STORE)
+// ============================================================================
+
+model RobotUnit {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  outletId            String?
+  unitCode            String   @unique // e.g., BOT-PH-001, BOT-HP-002, BOT-CL-003, BOT-DS-004
+  name                String
+  robotType           String // DISPENSING_ARM, COLD_CHAIN_BOT, HOSPITAL_AMR, UVC_STERILIZER, CLINIC_KIOSK, DARKSTORE_PICKER, DELIVERY_DRONE_PREP
+  facilityType        String // PHARMACY, CLINIC, HOSPITAL, DARK_STORE, LAB
+  zone                String // e.g., Rack A-F, ICU Ward 2, OPD Reception, Cold Room 2-8C
+  status              String   @default("IDLE") // IDLE, ACTIVE, CHARGING, PAUSED, ESTOP, MAINTENANCE, FAULT
+  batteryPct          Int      @default(92)
+  temperatureC        Float?
+  payloadKg           Float    @default(0)
+  maxPayloadKg        Float    @default(15)
+  firmwareVersion     String   @default("v7.4.2-aurevia")
+  rphLockEngaged      Boolean  @default(true) // Controlled-substance interlock; R.Ph unlock mandatory
+  estopActive         Boolean  @default(false)
+  currentTaskSummary  String?
+  missionsCompleted   Int      @default(0)
+  lastHeartbeatAt     DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  missions            RobotMission[]
+}
+
+model RobotMission {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  robotId             String
+  missionCode         String   @unique // e.g., MSN-2026-0001
+  missionType         String // RX_DISPENSE, OTC_PICK, WARD_DELIVERY, SAMPLE_TRANSPORT, UVC_STERILIZE, RESTOCK_SHELF, TRIAGE_VITALS, COLD_CHAIN_AUDIT, WASTE_RETURN
+  facilityType        String // PHARMACY, CLINIC, HOSPITAL, DARK_STORE, LAB
+  sourceLocation      String
+  targetLocation      String
+  payloadSummary      String
+  requiresRphUnlock   Boolean  @default(false)
+  rphUnlockedBy       String?
+  rphUnlockedAt       DateTime?
+  priority            String   @default("NORMAL") // LOW, NORMAL, HIGH, EMERGENCY
+  status              String   @default("QUEUED") // QUEUED, AWAITING_RPH_UNLOCK, IN_PROGRESS, COMPLETED, CANCELLED, ESTOP_HALTED
+  etaSeconds          Int      @default(120)
+  requestedById       String
+  auditNote           String?
+  startedAt           DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  robot               RobotUnit @relation(fields: [robotId], references: [id])
+}
+
+// ============================================================================
+// 10. CONNECTED CARE: CLINIC, DOCTOR, HOSPITAL, LAB & SUITCASE CLINIC
+// ============================================================================
+
+model DoctorListing {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  doctorCode          String   @unique
+  name                String
+  qualification       String // MBBS, MD, MS, BDS, BPT
+  specialty           String // General, Pediatrics, Gynaecology, Ortho, Cardio, Neuro, Derma, Dental, Physio
+  nmcRegNo            String
+  verificationStatus  String   @default("PENDING") // PENDING, VERIFIED, SUSPENDED
+  chamberName         String
+  consultationFeeInr  Float    @default(500)
+  teleconsultEnabled  Boolean  @default(true)
+  availableSlotsJson  String   @default("[]")
+  cabinLabel          String   @default("CABIN 1")
+  status              String   @default("AVAILABLE") // AVAILABLE, BUSY, OFF_DUTY
+  createdAt           DateTime @default(now())
+}
+
+model ClinicAppointment {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  doctorCode          String
+  doctorName          String
+  department          String
+  tokenNumber         String // e.g., A-17
+  patientName         String
+  patientPhone        String
+  visitDate           String // YYYY-MM-DD
+  slotTime            String // e.g., 10:30 AM
+  channel             String   @default("WEB") // WEB, WHATSAPP_BOT, VOICE_AI, WALK_IN, KIOSK
+  status              String   @default("CONFIRMED") // CONFIRMED, WAITING, IN_CABIN, COMPLETED, NO_SHOW, CANCELLED, RECOVERED
+  reminderT1Sent      Boolean  @default(false)
+  reminderT2hSent     Boolean  @default(false)
+  parchiSummary       String?
+  chosenPharmacyName  String? // Patient-choice nearby pharmacy (no forced routing / no kickback)
+  feeInr              Float    @default(500)
+  paymentMethod       String   @default("UPI")
+  paymentStatus       String   @default("PAID")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model HospitalWardBed {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  bedCode             String   @unique // e.g., ICU-01, GEN-104
+  wardName            String // ICU, HDU, GENERAL, PRIVATE, EMERGENCY, OT
+  floorLabel          String   @default("Floor 2")
+  status              String   @default("AVAILABLE") // AVAILABLE, OCCUPIED, CLEANING_UVC, MAINTENANCE
+  patientDisplayName  String?
+  assignedNurse       String?
+  lastUvcSterilizedAt DateTime?
+  oxygenConnected     Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}
+
+model LabOrder {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  orderCode           String   @unique // e.g., LAB-2026-0001
+  barcode             String   @unique
+  patientName         String
+  testName            String
+  category            String   @default("PATHOLOGY") // PATHOLOGY, BIOCHEMISTRY, RADIOLOGY, ECG, HOME_PANEL
+  collectionMode      String   @default("HOME_PICKUP") // CLINIC, HOME_PICKUP, HOSPITAL_WARD
+  status              String   @default("BOOKED") // BOOKED, SAMPLE_COLLECTED, IN_TRANSIT_ROBOT, PROCESSING, AWAITING_SIGNATORY, RELEASED
+  authorizedBy        String?
+  feeInr              Float    @default(650)
+  paymentStatus       String   @default("PAID")
+  whatsappDelivered   Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model SuitcaseVisit {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  visitCode           String   @unique // e.g., SC-2026-0001
+  specialty           String // PEDIATRICS, GYNAECOLOGY, PREGNANCY_CARE, ECG_AT_HOME, HEART_CARE, DIABETES_CARE, PHYSIOTHERAPY, DENTAL
+  patientName         String
+  city                String
+  addressSummary      String
+  visitWindow         String
+  assignedTeam        String
+  kitCode             String   @default("HAI-STYLE-KIT-01")
+  status              String   @default("SCHEDULED") // SCHEDULED, KIT_CHECKED, EN_ROUTE, ON_SITE, COMPLETED, ESCALATED
+  feeInr              Float    @default(999)
+  createdAt           DateTime @default(now())
+}
+
+// ============================================================================
+// 11. ADVANCED PHARMACY, WHOLESALE, KHATA, RECALL, COLD-CHAIN & FINANCE
+// ============================================================================
+
+model ChronicRefill {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  customerName        String
+  customerPhone       String
+  medicineName        String
+  frequencyLabel      String   @default("1 tab daily")
+  courseDays          Int      @default(30)
+  lastBillAmountInr   Float    @default(0)
+  nextDueDate         DateTime
+  reminderSent        Boolean  @default(false)
+  status              String   @default("UPCOMING") // UPCOMING, DUE_SOON, REMINDED, ORDERED
+  createdAt           DateTime @default(now())
+}
+
+model KhataEntry {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  partyName           String
+  partyType           String   @default("RETAIL") // RETAIL, WHOLESALE_B2B
+  routeName           String   @default("Main Route")
+  rateSlab            String   @default("A") // A, B, C, W
+  billRef             String
+  amountDueInr        Float
+  creditDays          Int      @default(21)
+  dueDate             DateTime
+  status              String   @default("OPEN") // OPEN, OVERDUE, REMINDED, SETTLED
+  createdAt           DateTime @default(now())
+}
+
+model ExpenseEntry {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  category            String // MEDICINE_SUPPLIER, RENT, STAFF_SALARY, LAB_ELECTRICITY, LOGISTICS, ROBOTICS_MAINT
+  title               String
+  amountInr           Float
+  recordedDate        String // YYYY-MM-DD
+  notes               String?
+  createdAt           DateTime @default(now())
+}
+
+model ColdChainLog {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  unitName            String // e.g., Fridge-01 (Insulin), Van-02 (Cold Box)
+  tempCelsius         Float
+  minSafeC            Float    @default(2.0)
+  maxSafeC            Float    @default(8.0)
+  status              String   @default("IN_RANGE") // IN_RANGE, WARNING, OUT_OF_RANGE
+  source              String   @default("BOT_SENSOR") // BOT_SENSOR, MANUAL_PHOTO
+  recordedAt          DateTime @default(now())
+}
+
+model BatchRecallNotice {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  recallCode          String   @unique
+  productName         String
+  batchNumber         String
+  reason              String
+  affectedCount       Int      @default(0)
+  status              String   @default("HOLD_ACTIVE") // HOLD_ACTIVE, NOTIFIED, RETURNED, CLOSED
+  createdAt           DateTime @default(now())
+}
+
+model ChamberListing {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  listingCode         String   @unique
+  pharmacyName        String
+  city                String
+  addressSummary      String
+  timingSlot          String
+  monthlyRentInr      Float    @default(0) // Fixed space rent only — ZERO referral commission (NMC 6.4)
+  verificationStatus  String   @default("VERIFIED")
+  status              String   @default("OPEN") // OPEN, CONNECTED
+  createdAt           DateTime @default(now())
+}
+
+model FranchiseLeadApp {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  appCode             String   @unique
+  applicantName       String
+  phone               String
+  email               String
+  city                String
+  stateCode           String   @default("IN-BR")
+  planCode            String // DIGITAL_ASSOCIATE, CARE_POINT, CLINIC_PARTNER, DIAGNOSTICS_PARTNER, PHARMACY_NETWORK, SUITCASE_CARE, CITY_MASTER, HOSPITAL_ENTERPRISE
+  stage               String   @default("LEAD") // LEAD, QUALIFIED, DISCOVERY, DEMO, DUE_DILIGENCE, PROPOSAL, CONTRACT, ONBOARDING, ACTIVE, RENEWAL, CLOSED
+  commissionCheckOk   Boolean  @default(true) // NMC 6.4 anti-kickback flag
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+// ============================================================================
+// 8. PAYMENT GATEWAYS (RAZORPAY, SOUPAY, UPI QR & MULTI-GATEWAY)
+// ============================================================================
+
+model PaymentGatewayConfig {
+  id                  String   @id @default(uuid())
+  tenantId            String?  // null = platform global default
+  provider            String   // RAZORPAY, SOUPAY, UPI_QR, CASHFREE, PAYU, PHONEPE, STRIPE, CUSTOM
+  displayName         String
+  merchantId          String?
+  apiKeyId            String?
+  apiSecretMasked     String?  // Stored masked for UI display; raw secret never leaked on GET
+  apiSecretHash       String?
+  webhookSecretMasked String?
+  upiVpa              String?  // e.g., aureviahealth@icici for dynamic UPI QR
+  mode                String   @default("SANDBOX") // SANDBOX, LIVE
+  apiVersion          String   @default("2026-v1")
+  priority            Int      @default(10) // 1=Primary, 2=Secondary, 3=Fallback
+  kycStatus           String   @default("PENDING") // PENDING, VERIFIED, ACTION_REQUIRED
+  docsUrl             String?
+  lastTestedAt        DateTime?
+  lastTestStatus      String?
+  isEnabled           Boolean  @default(true)
+  isDefault           Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([tenantId, provider])
+}
+
+model PaymentTransaction {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  userId              String?
+  gatewayProvider     String   // RAZORPAY, SOUPAY, UPI_QR, CASHFREE, PAYU, PHONEPE, STRIPE, CUSTOM
+  purpose             String   @default("ANNUAL_SUBSCRIPTION") // ANNUAL_SUBSCRIPTION, ORDER_CHECKOUT, RENEWAL
+  planCode            String?
+  billingCycle        String   @default("ANNUAL") // ANNUAL required for service portal unlock via UPI
+  amountInr           Float
+  gstInr              Float    @default(0)
+  totalInr            Float
+  upiVpa              String?
+  qrPayload           String?
+  gatewayOrderRef     String   @unique
+  gatewayPaymentRef   String?
+  utrNumber           String?
+  status              String   @default("PENDING") // INITIATED, PENDING, QR_GENERATED, PAID, FAILED, REFUND_INITIATED, PARTIALLY_REFUNDED, REFUNDED, RECONCILIATION_REQUIRED
+  reconciliationStatus String  @default("UNMATCHED") // UNMATCHED, MATCHED, MISMATCH, RECONCILIATION_REQUIRED
+  refundedAmountInr   Float    @default(0)
+  settlementRef       String?
+  idempotencyKey      String?  @unique
+  paidAt              DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([tenantId, status])
+}
+
+model SponsoredPlacement {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  advertiserName     String
+  advertiserLogoUrl  String?
+  campaignName       String
+  creativeImageUrl   String?
+  destinationUrl     String
+  placementSlot      String   // HOMEPAGE, SERVICE_PAGE, DOCTOR_DISCOVERY, PHARMACY_CATALOGUE, LAB_PAGE, PARTNER_PAGE
+  budgetInr          Float    @default(0)
+  impressions        Int      @default(0)
+  clicks             Int      @default(0)
+  sponsoredLabel     String   @default("Sponsored")
+  status             String   @default("PENDING_REVIEW") // DRAFT, PENDING_REVIEW, APPROVED, ACTIVE, PAUSED, REJECTED
+  legalReviewedBy    String?
+  startsAt           DateTime?
+  endsAt             DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([tenantId, status, placementSlot])
+}
+
+// ============================================================================
+// 9. CENTRALIZED DOCUMENT INTELLIGENCE VAULT & SINGLE-USE ONBOARDING LINKS
+// ============================================================================
+
+model DocumentRecord {
+  id            String   @id @default(uuid())
+  tenantId      String
+  docCode       String   @unique // e.g., DMS-2026-XXXX
+  ownerType     String // DOCTOR, EMPLOYEE, FRANCHISE, PATIENT, FACILITY
+  ownerId       String
+  ownerName     String
+  category      String // NMC_REG, PHARMACY_LICENCE, CEA_REG, ID_PROOF, DEGREE, OFFER_LETTER, LAB_REPORT, BMW_PERMIT, FIRE_NOC, INSURANCE
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  sha256Hash    String
+  storageKey    String // Always stored outside public/
+  status        String   @default("UPLOADED") // DRAFT, UPLOADED, SCANNING, UNDER_REVIEW, VERIFIED, REJECTED, APPROVED, EXPIRED, ARCHIVED
+  scanResult    String   @default("CLEAN") // PENDING, CLEAN, QUARANTINED
+  version       Int      @default(1)
+  accessClass   String   @default("CONFIDENTIAL") // INTERNAL, CONFIDENTIAL, RESTRICTED
+  retentionDays Int      @default(2555) // ~7 years medical/compliance default
+  issueDate     DateTime?
+  expiresAt     DateTime?
+  reviewerId    String?
+  reviewerName  String?
+  reviewNote    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tenantId, ownerType, status])
+  @@index([tenantId, expiresAt])
+}
+
+model OnboardingInvite {
+  id               String   @id @default(uuid())
+  tenantId         String
+  tokenHash        String   @unique // SHA-256 of cryptographic single-use token (never store raw token)
+  inviteType       String // DOCTOR, EMPLOYEE, FRANCHISE
+  applicantName    String
+  applicantEmail   String
+  applicantPhone   String
+  targetRole       String // DOCTOR_RMP, OUTLET_MANAGER, REGISTERED_PHARMACIST, FRANCHISE_OWNER, STAFF
+  checklistJson    String // JSON array of required document categories
+  uploadedDocsJson String   @default("[]") // JSON array of submitted DocumentRecord docCodes
+  status           String   @default("SENT") // SENT, IN_PROGRESS, SUBMITTED, APPROVED, REJECTED, EXPIRED, REVOKED
+  expiresAt        DateTime
+  usedAt           DateTime?
+  createdById      String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([tenantId, status])
+}
+
+// ============================================================================
+// 10. PER-FRANCHISE WHATSAPP CLOUD API & CHATBOT CONFIG
+// ============================================================================
+
+model FranchiseWhatsAppConfig {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  franchiseCode      String   @unique // e.g., ADPH-FR-000123 or outlet/branch code
+  franchiseName      String
+  whatsappNumber     String   // Dedicated WhatsApp Business number e.g. +919876543210
+  phoneNumberId      String?  // Meta WhatsApp Cloud API Phone Number ID
+  businessAccountId  String?  // WABA ID
+  apiTokenMasked     String?  // Masked token for UI; raw token never leaked on GET
+  apiTokenHash       String?
+  webhookVerifyToken String?
+  chatbotEnabled     Boolean  @default(true)
+  botGreetingEn      String   @default("Welcome to AUREVIA HEALTH! Ask about nearby doctors, medicine timings (per Rx), or book in 30 seconds.")
+  botGreetingHi      String   @default("AUREVIA HEALTH में आपका स्वागत है! नज़दीकी डॉक्टर, दवाई लेने का समय (पर्ची अनुसार), या 30 सेकंड में अपॉइंटमेंट की जानकारी पाएं।")
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([tenantId, isActive])
+}
+
+model CallLog {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  callCode            String   @unique
+  actorUserId         String
+  actorName           String
+  callerNumber        String
+  targetPhone         String
+  targetName          String?
+  leadId              String?
+  callMode            String   @default("EMPLOYEE_DIALER") // EMPLOYEE_DIALER, AI_VOICE_AGENT, WHATSAPP_VOICE
+  leadSource          String   @default("DIRECT") // DIRECT, META_ADS, LINKEDIN_ADS, GOOGLE_ADS, INSTAGRAM, WHATSAPP, WEBSITE
+  direction           String   @default("OUTBOUND")
+  durationSeconds     Int      @default(0)
+  status              String   @default("INITIATED") // INITIATED, CONNECTED, COMPLETED, NO_ANSWER, VOICEMAIL, RECORDED
+  consentDisclosed    Boolean  @default(true)
+  recordingStorageKey String?
+  recordingMimeType   String?
+  recordingBytes      Int?
+  aiScriptDraft       String?
+  outcomeNote         String?
+  paymentSlipRef      String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, leadId])
+}
+
+model AffiliatePartner {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  affiliateCode       String   @unique // e.g., AFF-2026-XXXX
+  partnerName         String
+  partnerPhone        String
+  partnerEmail        String?
+  partnerRole         String   @default("B2B_AFFILIATE") // B2B_AFFILIATE, FRANCHISE_PARTNER, WELLNESS_CREATOR
+  referralUrl         String
+  commissionRatePct   Float    @default(10)
+  totalReferrals      Int      @default(0)
+  qualifiedConversions Int     @default(0)
+  earnedInr           Float    @default(0)
+  paidOutInr          Float    @default(0)
+  nmcFirewallAccepted Boolean  @default(true)
+  status              String   @default("ACTIVE")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([tenantId, status])
+}
+
+model PartnerBankAccount {
+  id                String   @id @default(uuid())
+  tenantId          String
+  franchiseCode     String   // Links to franchise / partner / affiliate
+  accountHolderName String
+  bankName          String
+  accountNumberMasked String // Never expose raw account number in GET
+  accountNumberHash String
+  ifscCode          String
+  upiId             String?
+  isPrimary         Boolean  @default(false)
+  verificationStatus String  @default("PENDING_PENNY_DROP") // PENDING_PENNY_DROP, VERIFIED
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([tenantId, franchiseCode])
+}
+
+model SupplierVendor {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  supplierCode       String   @unique // e.g., SUP-MCH-001
+  companyName        String
+  contactEmail       String
+  capabilitiesJson   String   @default("[]") // ["EMBROIDERY","ECO_SOLVENT_FLEX","SUITCASE_OEM","OFFSET_PRINT"]
+  verificationStatus String   @default("VERIFIED") // PENDING, VERIFIED, SUSPENDED
+  ndaSigned          Boolean  @default(true)
+  onTimeDeliveryPct  Float    @default(96.5)
+  defectRatePct      Float    @default(0.8)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([tenantId, verificationStatus])
+}
+
+model MerchandiseOrder {
+  id                 String   @id @default(uuid())
+  tenantId           String
+  orderCode          String   @unique // e.g., MCH-PO-2026-XXXX
+  skuCode            String
+  kitName            String
+  category           String   // CLINIC_LAUNCH_KIT, DOCTOR_KIT, PATIENT_WELCOME_KIT, EMPLOYEE_UNIFORM, SUITCASE_KIT, DOCTOR_FLEX_BANNER
+  dimensionsSpec     String
+  materialSpec       String
+  printMethod        String   // EMBROIDERY, SCREEN_PRINT, HEAT_TRANSFER, ECO_SOLVENT_FLEX, UV_FLATBED
+  logoPlacementZone  String   @default("LEFT_CHEST_DUAL_LOGO")
+  variantColor       String   @default("#03265A")
+  sizeBreakdownJson  String   @default("{}")
+  orderedQty         Int      @default(1)
+  producedQty        Int      @default(0)
+  rejectedQty        Int      @default(0)
+  dispatchedQty      Int      @default(0)
+  receivedQty        Int      @default(0)
+  unitPriceInr       Float
+  taxInr             Float    @default(0)
+  totalInr           Float
+  artworkVersion     Int      @default(1)
+  proofStatus        String   @default("DRAFT") // DRAFT, REVIEW, CORRECTIONS, APPROVED_PROOF, LOCKED_FOR_PRODUCTION
+  milestone          String   @default("PO_ISSUED") // RFQ, QUOTE_APPROVED, PO_ISSUED, ARTWORK_PROOF, PROOF_APPROVED, PRODUCTION, QC_PASSED, PACKED, DISPATCHED, DELIVERED, ACCEPTED, CLOSED
+  supplierCode       String   @default("SUP-MCH-001")
+  supplierName       String   @default("Aurevia Certified Print & Apparel OEM")
+  qcNotes            String?
+  trackingRef        String?
+  createdById        String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([tenantId, milestone])
+  @@index([tenantId, supplierCode])
+}
+
+model FounderProfile {
+  id                     String   @id @default(uuid())
+  slug                   String   @unique @default("vikash-kumar")
+  fullName               String   @default("Vikash Kumar")
+  designation            String   @default("Founder | Director | Chief Executive Officer (CEO)")
+  companyName            String   @default("AUREVIA HEALTH")
+  parentTechBrand        String   @default("Akul Dravin Digitify Solutions")
+  portraitUrl            String   @default("/images/founder-vikash-kumar.jpg")
+  linkedinUrl            String?
+  introCopy              String
+  aboutCopy              String
+  visionHeadline         String   @default("Building a Smarter Digital World with AI & Innovation.")
+  visionCopy             String
+  missionCopy            String
+  founderMessage         String
+  businessStrategy       String
+  aiAutomationVision     String
+  internationalExpansion String
+  journeyMilestonesJson  String   @default("[]")
+  updatedById            String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model LeadershipRole {
+  id           String   @id @default(uuid())
+  roleCode     String   @unique
+  roleTitle    String
+  department   String
+  holderName   String?  // Null when vacant; never invent employee identities
+  status       String   @default("VACANT") // APPOINTED, VACANT, HIDDEN
+  bioSummary   String?
+  linkedinUrl  String?
+  displayOrder Int      @default(1)
+  updatedById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([displayOrder, status])
+}
+
+// ============================================================================
+// 12. PERSONAL HEALTH COMPANION, DAILY ROUTINE & CARESHIELD 50%+ SUBSIDY
+// ============================================================================
+
+model HealthProfile {
+  id                    String   @id @default(uuid())
+  tenantId              String
+  userId                String
+  memberName            String
+  memberGroup           String   @default("MAN") // MAN, WOMAN, CHILD, SENIOR
+  ageYears              Int      @default(30)
+  gender                String   @default("MALE")
+  bloodGroup            String?
+  heightCm              Float?
+  weightKg              Float?
+  conditionsJson        String   @default("[]")
+  allergiesJson         String   @default("[]")
+  currentRxJson         String   @default("[]")
+  dietPreference        String   @default("VEGETARIAN") // VEGETARIAN, EGGETARIAN, NON_VEG, AYURVEDIC_SATTVIC
+  wellnessMode          String   @default("INTEGRATIVE") // INTEGRATIVE, ALLOPATHIC_GUIDED, AYURVEDIC_GUIDED
+  hydrationTargetLiters Float    @default(3.0)
+  sleepTargetHours      Float    @default(7.5)
+  notes                 String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  routines              DailyHealthRoutine[]
+
+  @@index([userId])
+  @@index([tenantId, userId])
+}
+
+model DailyHealthRoutine {
+  id                String   @id @default(uuid())
+  profileId         String
+  tenantId          String
+  userId            String
+  timeSlot          String   @default("MORNING") // MORNING, AFTERNOON, EVENING, NIGHT
+  clockTime         String   @default("07:30 AM")
+  category          String   @default("VEGETABLE_FRUIT") // HYDRATION, VEGETABLE_FRUIT, AYURVEDIC_WELLNESS, RX_TIMING, MOVEMENT, SLEEP
+  title             String
+  instructions      String
+  foodTiming        String   @default("AFTER_FOOD") // EMPTY_STOMACH, BEFORE_FOOD, AFTER_FOOD, BEDTIME
+  isCompletedToday  Boolean  @default(false)
+  lastCompletedDate String?
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  profile           HealthProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([userId, profileId])
+}
+
+model CareSubsidyRequest {
+  id                 String   @id @default(uuid())
+  requestCode        String   @unique // e.g., CS-2026-XXXX
+  tenantId           String
+  userId             String?
+  patientName        String
+  patientPhone       String
+  city               String
+  areaOrPincode      String
+  serviceType        String   @default("OPD_CONSULT") // OPD_CONSULT, DIAGNOSTICS_LAB, ESSENTIAL_MEDICINES, SUITCASE_HOMECARE, HOSPITAL_CARE
+  estimatedBillInr   Float
+  companySubsidyPct  Int      @default(50) // Minimum 50% company-sponsored aid
+  companySubsidyInr  Float
+  patientPayableInr  Float
+  hardshipReason     String
+  status             String   @default("SUBMITTED") // SUBMITTED, UNDER_REVIEW, APPROVED_50_PLUS, APPLIED_TO_BILL, DECLINED
+  reviewedById       String?
+  reviewNote         String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([tenantId, status])
+  @@index([userId])
+}

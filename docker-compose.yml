@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pharmacy_ai_os
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_securely}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # NOTE: Apply RLS AFTER Prisma creates tables (do NOT run before `prisma db push` / `migrate deploy`):
+      #   docker compose exec app npx prisma db push
+      #   psql "$DATABASE_URL" -f prisma/rls_policies.sql
+      - ./prisma/rls_policies.sql:/opt/aurevia/rls_policies.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+
+  app:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-change_me_securely}@postgres:5432/pharmacy_ai_os?schema=public
+      REDIS_URL: redis://redis:6379
+      SESSION_SECRET: ${SESSION_SECRET}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+      ROBOTICS_WEBHOOK_SECRET: ${ROBOTICS_WEBHOOK_SECRET:-}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://localhost}
+      COOKIE_SECURE: "true"
+      STORAGE_ROOT: /app/storage/private
+      APP_MODE: PRODUCTION
+    volumes:
+      - private_storage:/app/storage/private
+      - db_backups:/app/storage/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  redisdata:
+  private_storage:
+  db_backups:

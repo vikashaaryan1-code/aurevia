@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Offline Mode — AUREVIA HEALTH | Pharmacy AI OS v6.0</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(ellipse 75% 55% at 10% 0%, rgba(16, 185, 129, 0.16), transparent 60%),
+          radial-gradient(ellipse 65% 50% at 90% 10%, rgba(14, 165, 233, 0.14), transparent 55%),
+          radial-gradient(ellipse 60% 45% at 50% 80%, rgba(213, 180, 90, 0.12), transparent 60%),
+          #f4f9f9;
+        color: #0f2530;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 24px;
+      }
+      .card {
+        max-width: 500px;
+        width: 100%;
+        border-radius: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.72));
+        backdrop-filter: blur(22px);
+        padding: 36px 32px;
+        text-align: center;
+        box-shadow: 0 24px 60px -20px rgba(8, 127, 104, 0.18), inset 0 1px 1px #ffffff;
+      }
+      .badge {
+        display: inline-block;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        background: #e6f5f1;
+        color: #087f68;
+        border: 1px solid #b2dfd5;
+        margin-bottom: 16px;
+      }
+      h1 { margin: 0 0 10px; font-size: 24px; color: #071a24; }
+      p { margin: 0 0 18px; font-size: 13px; color: #475569; line-height: 1.65; }
+      .hint {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #78350f;
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-size: 12px;
+        text-align: left;
+        margin-bottom: 20px;
+      }
+      code {
+        background: rgba(15, 37, 48, 0.08);
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-weight: 700;
+      }
+      button {
+        background: linear-gradient(180deg, #10a888, #087f68);
+        color: #fff;
+        border: none;
+        border-radius: 14px;
+        padding: 12px 24px;
+        font-weight: 800;
+        font-size: 13px;
+        cursor: pointer;
+        box-shadow: 0 10px 22px -8px rgba(8, 127, 104, 0.55);
+      }
+      button:hover { filter: brightness(1.05); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="badge">OFFLINE-READY PWA • LIGHT 3D GLASS</div>
+      <h1>Server / Network Offline</h1>
+      <p>
+        Cached storefront pages and product assets remain viewable. High-risk actions
+        (Schedule H/H1/X dispensing, Rx approvals, refunds, and live payment capture)
+        are safely paused until your connection returns.
+      </p>
+      <div class="hint">
+        <strong>Local server band hai?</strong> PowerShell me <code>c:\Projects\medical store</code> folder kholkar run karein:<br />
+        <code>npm run build; npm run start</code>
+      </div>
+      <button onclick="location.reload()">Retry Connection</button>
+    </div>
+  </body>
+</html>

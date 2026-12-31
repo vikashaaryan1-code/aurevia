@@ -1,0 +1,45 @@
+{
+  "name": "akul-dravin-pharmacy-ai-os",
+  "version": "7.0.0",
+  "private": true,
+  "description": "Akul Dravin Pharmacy AI OS — Multi-Tenant Pan-India Pharmacy SaaS, Franchise Operations, Rider Delivery, Compliance Control Tower & Governed AI Workforce",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "prisma generate && next build",
+    "start": "next start --port 3000",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:seed:az": "tsx prisma/seed-medicines.ts",
+    "db:seed:aurevia": "tsx prisma/seed-aurevia-robotics.ts",
+    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts && tsx prisma/seed-medicines.ts && tsx prisma/seed-aurevia-robotics.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "backup": "node scripts/backup-db.mjs",
+    "restore": "node scripts/restore-db.mjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.8.2",
+    "lucide-react": "^0.511.0",
+    "next": "^15.5.31",
+    "qrcode": "^1.5.4",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "recharts": "^2.15.3",
+    "zod": "^3.24.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.3",
+    "prisma": "^6.8.2",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}
