@@ -62,10 +62,15 @@ foreach ($artDir in $artDirs) {
                 Write-Host "Synced official logo: aurevia-logo.png" -ForegroundColor Green
             }
         }
-        $founderPortrait = Join-Path $artDir ".user_uploaded\media_1798716924791_f8e0c2ef.jpg"
-        if (Test-Path $founderPortrait) {
-            Copy-Item -Path $founderPortrait -Destination (Join-Path $imgDest "founder-vikash-kumar.jpg") -Force
-            Write-Host "Synced founder portrait: founder-vikash-kumar.jpg" -ForegroundColor Green
+        $founderPortraits = @(
+            (Join-Path $artDir ".user_uploaded\media_1798716924791_f8e0c2ef.jpg"),
+            (Join-Path $artDir ".user_uploaded\media_1798721258368_d942ca5b.jpg")
+        )
+        foreach ($fp in $founderPortraits) {
+            if (Test-Path $fp) {
+                Copy-Item -Path $fp -Destination (Join-Path $imgDest "founder-vikash-kumar.jpg") -Force
+                Write-Host "Synced founder portrait: founder-vikash-kumar.jpg" -ForegroundColor Green
+            }
         }
     }
 }

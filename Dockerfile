@@ -22,7 +22,9 @@ COPY --from=base /app/node_modules ./node_modules
 COPY --from=base /app/public ./public
 COPY --from=base /app/.next ./.next
 COPY --from=base /app/prisma ./prisma
+COPY --from=base /app/src ./src
 COPY --from=base /app/scripts ./scripts
+COPY --from=base /app/tsconfig.json ./tsconfig.json
 COPY --from=base /app/next.config.ts ./next.config.ts
 
 RUN mkdir -p /app/storage/private/prescriptions /app/storage/private/dms /app/storage/private/recordings /app/storage/backups \
